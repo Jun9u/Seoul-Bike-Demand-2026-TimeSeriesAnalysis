@@ -30,6 +30,15 @@ Thumbs.db
 /data/processed/**
 !/data/processed/.gitkeep
 
+# Published monthly inputs (202307-202606) and the derived station register
+!/data/processed/hourly/
+!/data/processed/hourly/20230[789].parquet
+!/data/processed/hourly/20231[012].parquet
+!/data/processed/hourly/202[45]0[1-9].parquet
+!/data/processed/hourly/202[45]1[012].parquet
+!/data/processed/hourly/20260[1-6].parquet
+!/data/metadata/station_snapshots.parquet
+
 # Incomplete downloads
 *.part
 *.crdownload

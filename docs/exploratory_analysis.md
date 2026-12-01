@@ -83,7 +83,7 @@ ADF의 귀무가설은 단위근, KPSS의 귀무가설은 수준 정상성이다
 
 ## 재현과 산출물
 
-저장소 루트에서 기존 월별 Parquet 36개, 반기별 대여소 명부 7개, 커밋된 메타데이터를 사용한다. 의존성은 기존 `requirements.txt`를 따른다.
+저장소 루트에서 배포된 월별 Parquet 36개와 7개 반기 명부를 합친 `data/metadata/station_snapshots.parquet`, 기존 검증 메타데이터를 사용한다. 새 체크아웃에서도 원본 CSV·XLSX 다운로드 없이 아래 명령을 실행할 수 있다. 의존성은 기존 `requirements.txt`를 따른다.
 
 ```sh
 python scripts/explore.py

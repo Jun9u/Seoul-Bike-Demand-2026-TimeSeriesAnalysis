@@ -4,8 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from validate import ROOT, catalog, station_snapshot
-from download import verify
+from download import ROOT
+from packaged_data import snapshots
 
 TRAIN = pd.period_range("2023-07", "2024-12", freq="M")
 FOLLOWUP = pd.period_range("2025-01", "2026-06", freq="M")
@@ -14,16 +14,6 @@ METRICS = ROOT / "results/metrics/eda"
 FIGURES = ROOT / "results/figures"
 SPECIAL = {"9979", "9980"}  # Test station and AS centre, both observed during training.
 STATES = ["unknown", "observed", "isolated_gap", "active_day_gap", "city_gap"]
-
-
-def snapshots():
-    result = {}
-    for row in catalog():
-        if row["dataset_id"] == "OA-13252":
-            verify(row["path"], row)
-            _, d = station_snapshot(row)
-            result[pd.Period(row["period"], freq="M")] = d
-    return result
 
 
 def month_grid(month, reference):
