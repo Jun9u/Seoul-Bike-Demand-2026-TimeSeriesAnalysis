@@ -1,0 +1,13 @@
+history,ids,observed,low,rentals,internal_missing,runs_1h,runs_2_5h,runs_6_23h,runs_24h_plus,scope
+all_snapshots,2651,2632,71,65042032,15473127,2341933,1979721,684655,22430,train
+entry_candidate,115,115,38,1054002,404729,49483,43385,19320,898,train
+exit_candidate,98,94,38,994991,353446,31311,29126,14694,1670,train
+intermittent,1,1,1,1707,443,124,84,11,0,train
+special,2,2,2,307,11401,38,14,38,36,train
+unlisted,1,1,1,731,557,62,68,34,1,train
+all_snapshots,2598,2595,92,114503321,31401741,4537775,3902648,1415099,47799,full_quality
+entry_candidate,190,190,42,4126643,1427003,176644,153846,69091,2999,full_quality
+exit_candidate,150,143,61,2887107,833168,88042,79951,35252,2780,full_quality
+intermittent,5,5,2,94575,28665,3817,3156,1063,24,full_quality
+special,2,2,2,455,25145,51,25,60,63,full_quality
+unlisted,1,1,1,1288,515,120,89,17,0,full_quality
