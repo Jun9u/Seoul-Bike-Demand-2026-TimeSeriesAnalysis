@@ -11,11 +11,19 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Large data (keep directory placeholders only)
-/data/raw/**
-!/data/raw/.gitkeep
-/data/processed/**
-!/data/processed/.gitkeep
+# Large data
+*.csv
+!/results/**/*.csv
+*.xlsx
+*.xls
 *.parquet
 *.zip
 *.7z
+/data/raw/**
+!/data/raw/.gitkeep
+!/data/raw/usage/
+!/data/raw/usage/.gitkeep
+!/data/raw/stations/
+!/data/raw/stations/.gitkeep
+/data/processed/**
+!/data/processed/.gitkeep
