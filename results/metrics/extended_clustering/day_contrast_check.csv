@@ -1,0 +1,10 @@
+setting,remaining_dim,n,ari
+F_day-kmeans-2,96,1951,0.937385679
+F_day-kmeans-3,96,1951,0.929044996
+F_day-kmeans-4,96,1951,0.794202021
+F_all-kmeans-2,214,1951,0.965431877
+F_all-kmeans-3,214,1951,0.913401924
+F_all-kmeans-4,214,1951,0.938289784
+F_all_volume-kmeans-2,215,1951,0.985692354
+F_all_volume-kmeans-3,215,1951,0.953909963
+F_all_volume-kmeans-4,215,1951,0.960496131

@@ -39,6 +39,8 @@
 
 학습 기간 공통 대여소 1,975곳에서 평일 08시 첨두 835곳과 18시 첨두 1,140곳이 관측됨. 후속 예측 비교에는 k-means 2개 군집을 잠정 제안함. 전·후반 독립 적합 ARI는 0.733, 결측 정책별 독립 적합 ARI는 0.286으로 정책 선택의 영향을 받음. [군집화 결과·검증·재현 명령](docs/clustering.md) · [대여소별 배정표](results/metrics/clustering/assignments.csv)
 
+확장 실험은 동일 대여소 1,951곳에서 특성 10종·군집화 설정 390개를 비교함. 이용 특성 3개 군집에서 넓은 첨두 1,151곳과 주말 이용이 적은 저녁 집중형 330곳, 아침 집중형 470곳이 관측됨. 후속 예측 비교에는 기존 2개 군집을 기준으로 유지하고 3개 군집을 보조 비교하는 안을 제안함. [확장 실험·특이 대여소·안정성](docs/extended_clustering.md) · [고정 배정표](results/metrics/extended_clustering/assignments.csv)
+
 ## 데이터 및 재현 방법
 
 Python 3.11 또는 3.12 권장. 저장소 루트에서 실행. 원본 약 11.59 GB, 월별 Parquet 약 65 MB와 설치·임시 공간 필요. 수집 명령은 [출처 목록](data/metadata/sources.csv)의 공식 파일을 내려받으며, 기존 파일은 크기와 SHA-256이 일치하면 재사용함. 수동 수집은 같은 목록의 `download_url`에서 받아 `relative_path`에 원래 이름으로 저장한 뒤 `scripts/download.py --check-only` 실행.
