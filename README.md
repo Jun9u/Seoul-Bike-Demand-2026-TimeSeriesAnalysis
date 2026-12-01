@@ -25,39 +25,46 @@
 - [x] 저장소 구조 및 Python 의존성 목록 작성
 - [x] 연구 질문 및 실험 설계 초안 작성
 - [x] 공식 파일 목록 확인 및 수집 대상 설정
-- [ ] 원자료 확보 및 출처·품질 검증
-- [ ] 시간별 집계 코드 실제 데이터 검증 및 전 기간 처리
+- [x] 원자료 49개 확보·파일별 품질 검증, 이상 월 일별 대조 자료 2개 추가 확인
+- [x] 36개월 시간별 Parquet 생성 및 원본과 대여소별 월합계 독립 검산
 - [ ] 기초 시계열 분석
 - [ ] 대여소 군집화 및 해석
 - [ ] 예측 조건 확정 및 기준 모델 실행
 - [ ] 군집별 예측 성능 분석 및 검산
 - [ ] 최종 발표 자료 작성
 
-진행 상태는 실제 확보·검증·실행 결과를 기준으로 갱신한다. 현재 분석 결과는 없음.
+2023.07–2026.06의 관측 대여건수는 121,613,389건. 2025년 2월은 1–16일만 관측되어 17–28일의 시간별 이용량은 미상. 2024년 1월은 월별 대조 자료의 집계 기간 차이 징후가 있음. 상세 수치와 이용 제한은 [검증 결과](data/metadata/README.md) 참조.
 
 ## 데이터 및 재현 방법
 
-원자료 출처, 선정 기준, 파일 배치 및 검산 절차는 [자료 선정과 검증](docs/data_selection.md) 참조. 대용량 원자료와 Parquet은 GitHub에 올리지 않고, 출처 목록과 검증표 및 재현 코드를 관리한다.
+Python 3.11 또는 3.12 권장. 저장소 루트에서 실행. 원본 약 11.59 GB, 월별 Parquet 약 65 MB와 설치·임시 공간 필요. 수집 명령은 [출처 목록](data/metadata/sources.csv)의 공식 파일을 내려받으며, 기존 파일은 크기와 SHA-256이 일치하면 재사용함. 수동 수집은 같은 목록의 `download_url`에서 받아 `relative_path`에 원래 이름으로 저장한 뒤 `scripts/download.py --check-only` 실행.
 
-Python 3.11 또는 3.12 권장. 저장소 루트에서 실행.
-
-Windows PowerShell:
+Windows PowerShell
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe scripts/preprocess.py --start 202606 --end 202606
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py scripts/download.py
+& $py -m unittest discover -s tests
+& $py scripts/preprocess.py --start 202307 --end 202606
+& $py scripts/validate.py
 ```
 
-macOS / Linux:
+macOS / Linux
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/preprocess.py --start 202606 --end 202606
+.venv/bin/python scripts/download.py
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python scripts/preprocess.py --start 202307 --end 202606
+.venv/bin/python scripts/validate.py
 ```
 
-VS Code 인터프리터와 Jupyter 커널은 동일한 가상환경을 선택한다. 원자료 배치가 먼저 필요하며, 전처리 코드는 아직 실제 자료로 검증하지 않았다. 시범 실행 및 검산을 완료한 후 전체 기간(`--start 202307 --end 202606`)에 적용한다. 집계 결과는 `data/processed/hourly/YYYYMM.parquet`에 저장한다. 관측 행이 없는 시간은 자동으로 0으로 채우지 않는다.
+시범 월만 재검증하려면 전체 원본을 확보한 뒤 전처리와 검증 두 명령에 같은 기간 지정. 예를 들어 `--start 202606 --end 202606`, 과거 스키마는 `--start 202502 --end 202502`, 구분자 손상 파일은 `--start 202312 --end 202312` 사용. 부분 검증표는 `data/processed/validation/`에 저장됨.
+
+출력 `data/processed/hourly/YYYYMM.parquet`의 열은 문자열 `station_id`, 한국 표준시의 현지 시각 `timestamp`(시간대 표식 없음), 정수 `rentals`. 원자료에서 관측한 대여소·시간 조합만 포함. 연구 범위와 자료 선정 근거는 [자료 선정과 검증](docs/data_selection.md) 참조.
 
 ## 저장소 구성
 

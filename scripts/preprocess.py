@@ -3,10 +3,14 @@
 Run from the repository root. Missing station-hours are NOT filled with zero.
 """
 import argparse
+import csv
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import pandas as pd
+
+from usage_input import usage_input
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw" / "usage"
@@ -29,16 +33,23 @@ def month_from_name(path):
     return pd.Period(pd.to_datetime(value, format="%Y%m"), freq="M")
 
 
-def inspect_header(path):
-    for encoding in ("utf-8-sig", "cp949"):
-        try:
-            columns = pd.read_csv(path, encoding=encoding, nrows=0).columns
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        raise ValueError(f"지원하는 인코딩이 아닙니다: {path.name}")
+def csv_encoding(path):
+    with path.open("rb") as stream:
+        header = stream.readline()
+    if header.startswith(b"\xef\xbb\xbf"):
+        return "utf-8-sig"
+    try:
+        header.decode("utf-8")
+        return "utf-8"
+    except UnicodeDecodeError:
+        header.decode("cp949")
+        return "cp949"
 
+
+def inspect_header(path):
+    encoding = csv_encoding(path)
+    with path.open(encoding=encoding, errors="backslashreplace", newline="") as stream:
+        columns = next(csv.reader(stream))
     mapping = {}
     for target, aliases in ALIASES.items():
         matched = [c for c in columns if c.strip() in aliases]
@@ -48,61 +59,85 @@ def inspect_header(path):
     return encoding, mapping
 
 
+def normalize_id(value):
+    value = re.sub(r"^([0-9]+)\.0+$", r"\1", value.strip())
+    return re.sub(r"^0+(?=[0-9]+$)", "", value)
+
+
 def aggregate(path, month, chunksize):
+    with usage_input(path) as readable:
+        return aggregate_csv(readable, month, chunksize)
+
+
+def aggregate_csv(path, month, chunksize):
     encoding, mapping = inspect_header(path)
     parts = []
     raw_rows = 0
-    for chunk in pd.read_csv(
-        path, encoding=encoding, usecols=list(mapping), dtype="string",
+    raw_ids = {}
+    with pd.read_csv(
+        path, encoding=encoding, encoding_errors="backslashreplace",
+        usecols=list(mapping), dtype="category",
         chunksize=chunksize,
-    ):
-        chunk = chunk.rename(columns=mapping)
-        dates = pd.to_datetime(chunk["date"].str.strip(), format="mixed", errors="coerce")
-        hours = pd.to_numeric(chunk["hour"].str.strip(), errors="coerce")
-        counts = pd.to_numeric(chunk["rentals"].str.strip(), errors="coerce")
-        stations = chunk["station_id"].str.strip()
-        stations = stations.str.replace(r"^(\d+)\.0+$", r"\1", regex=True)
-        stations = stations.str.replace(r"^0+(?=\d+$)", "", regex=True)
-        valid = (
-            dates.notna()
-            & (dates.dt.to_period("M") == month)
-            & hours.between(0, 23)
-            & (hours % 1 == 0)
-            & counts.notna()
-            & counts.ge(0)
-            & (counts % 1 == 0)
-            & stations.notna()
-            & stations.ne("")
-        ).fillna(False)
-        if not valid.all():
-            raise ValueError(
-                f"{path.name}: 유효하지 않은 행 {int((~valid).sum())}개. "
-                f"날짜, 시간, 대여소번호, 이용건수 및 파일 월을 확인하세요. "
-                f"예시: {chunk.loc[~valid].head(3).to_dict('records')}"
-            )
-        tidy = pd.DataFrame({
-            "station_id": stations,
-            "timestamp": dates.dt.normalize() + pd.to_timedelta(hours.astype("int64"), unit="h"),
-            "rentals": counts.astype("int64"),
-        })
-        raw_rows += len(tidy)
-        parts.append(tidy.groupby(["station_id", "timestamp"], as_index=False)["rentals"].sum())
+    ) as reader:
+        for chunk in reader:
+            chunk = chunk.rename(columns=mapping)
+            dates = chunk["date"].map(
+                lambda v: pd.to_datetime(v.strip(), format="mixed", errors="coerce"), na_action="ignore"
+            ).astype("datetime64[ns]")
+            hours = pd.to_numeric(chunk["hour"], errors="coerce")
+            counts = pd.to_numeric(chunk["rentals"], errors="coerce")
+            for original in chunk["station_id"].cat.categories:
+                if re.search(r"\\x[0-9a-fA-F]{2}", original):
+                    raise ValueError(f"{path.name}: 대여소번호 인코딩 오류")
+                station = normalize_id(original)
+                if raw_ids.setdefault(station, original) != original:
+                    raise ValueError(f"{path.name}: 대여소번호 정규화 충돌 ({station})")
+            stations = chunk["station_id"].map(normalize_id, na_action="ignore")
+            valid = (
+                dates.notna()
+                & (dates.dt.to_period("M") == month)
+                & hours.between(0, 23)
+                & (hours % 1 == 0)
+                & counts.notna()
+                & counts.ge(0)
+                & (counts % 1 == 0)
+                & stations.notna()
+                & stations.ne("")
+            ).fillna(False)
+            if not valid.all():
+                raise ValueError(
+                    f"{path.name}: 유효하지 않은 행 {int((~valid).sum())}개. "
+                    f"날짜, 시간, 대여소번호, 이용건수 및 파일 월을 확인하세요. "
+                    f"예시: {chunk.loc[~valid].head(3).to_dict('records')}"
+                )
+            tidy = pd.DataFrame({
+                "station_id": stations,
+                "timestamp": dates.dt.normalize() + pd.to_timedelta(hours.astype("int64"), unit="h"),
+                "rentals": counts.astype("int64"),
+            })
+            raw_rows += len(tidy)
+            parts.append(tidy.groupby(["station_id", "timestamp"], as_index=False, observed=True)["rentals"].sum())
 
     if not parts:
         raise ValueError(f"빈 파일: {path.name}")
     result = (
         pd.concat(parts, ignore_index=True)
-        .groupby(["station_id", "timestamp"], as_index=False)["rentals"].sum()
-        .sort_values(["station_id", "timestamp"], ignore_index=True)
+        .groupby(["station_id", "timestamp"], as_index=False, observed=True)["rentals"].sum()
     )
     if result.empty:
         raise ValueError(f"관측 행이 없는 파일: {path.name}")
     month_str = month.strftime("%Y%m")
     target = OUT / "hourly" / f"{month_str}.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_suffix(".tmp")
-    result.to_parquet(temporary, index=False)
-    temporary.replace(target)
+    result["station_id"] = result["station_id"].astype("string")
+    result.sort_values(["station_id", "timestamp"], inplace=True, ignore_index=True)
+    with NamedTemporaryFile(dir=target.parent, suffix=".tmp", delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        result.to_parquet(temporary, index=False)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
     report = {
         "month": month_str,
         "file": path.name,
