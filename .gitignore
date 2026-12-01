@@ -14,6 +14,8 @@ Thumbs.db
 # Large data
 *.csv
 !/results/**/*.csv
+!/data/metadata/*.csv
+!/data/metadata/**/*.csv
 *.xlsx
 *.xls
 *.parquet
@@ -27,3 +29,8 @@ Thumbs.db
 !/data/raw/stations/.gitkeep
 /data/processed/**
 !/data/processed/.gitkeep
+
+# Incomplete downloads
+*.part
+*.crdownload
+*.tmp
