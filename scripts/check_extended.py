@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 from scipy.spatial.distance import pdist, squareform
-from sklearn.metrics import calinski_harabasz_score, davies_bouldin_score, silhouette_score
+from sklearn.metrics import adjusted_rand_score, calinski_harabasz_score, davies_bouldin_score, silhouette_score
 from threadpoolctl import threadpool_limits
 
 from extended_features import OUT, ROOT, TRAIN, baseline
@@ -29,6 +29,7 @@ def check_scores():
     np.testing.assert_array_equal(centers.index.to_numpy()[distances.argmin(axis=1)], assignments.C3_fixed)
     ranked = np.sort(distances, axis=1)
     np.testing.assert_allclose(1-ranked[:, 0]/ranked[:, 1], assignments.C3_margin, atol=1e-7)
+    check_resolutions(coords, archive, assignments)
     grid = pd.read_csv(OUT / "grid.csv").set_index("setting", verify_integrity=True)
     assert set(archive) == set(grid.index)
     f = read().loc[archive.index]
@@ -61,6 +62,44 @@ def check_scores():
     for r in links.itertuples():
         assert ((assignments.pr4 == r.pr4) & (assignments[r.setting] == r.cluster)).sum() == r.n
     print(f"{len(grid)} partitions and scores, {len(archive)} fit IDs, {len(assignments)} PR #4 assignments", flush=True)
+
+
+def check_resolutions(coords, archive, assignments):
+    fine = indexed("resolution_assignments.csv")
+    pd.testing.assert_index_equal(fine.index, coords.index)
+    pd.testing.assert_index_equal(fine.index[fine.fit], archive.index)
+    np.testing.assert_array_equal(fine.C3, assignments.C3_fixed)
+    centers = pd.read_csv(OUT / "resolution_centers.csv")
+    assert set(centers.k) == set(range(3, 11))
+    profiles = pd.read_csv(OUT / "resolution_profiles.csv").set_index(["k", "cluster"], verify_integrity=True)
+    for k, sub in centers.groupby("k"):
+        dist = np.linalg.norm(coords.to_numpy()[:, None]-sub[coords.columns].to_numpy(), axis=2)
+        labels = fine[f"C{k}"]
+        np.testing.assert_array_equal(sub.cluster.to_numpy()[dist.argmin(axis=1)], labels)
+        assert adjusted_rand_score(labels[fine.fit], archive[f"C_use-kmeans-{k}"]) == 1
+        np.testing.assert_array_equal(labels[fine.fit].value_counts().sort_index(), profiles.loc[k].n)
+        if k == 6:
+            ds = np.sort(dist, axis=1)
+            np.testing.assert_allclose(1-ds[:, 0]/ds[:, 1], fine.C6_margin, atol=1e-7)
+
+    # Reconstruct the strongest weekend group's ratios from the original recorded days.
+    group = profiles.loc[8].C_weekend.idxmax()
+    ids = fine.index[fine.fit & fine.C8.eq(group)]
+    days = []
+    for month in TRAIN:
+        hourly = pd.read_parquet(ROOT / f"data/processed/hourly/{month.strftime('%Y%m')}.parquet",
+                                 filters=[("station_id", "in", ids.tolist())])
+        days.append(hourly.groupby(["station_id", hourly.timestamp.dt.normalize()]).rentals.sum())
+    daily = pd.concat(days).unstack("station_id").loc[:, ids]
+    ratios = []
+    for block in (daily.loc[:"2024-03-31"], daily.loc["2024-04-01":]):
+        rates = block.groupby(block.index.dayofweek >= 5).mean()
+        ratios.append(rates.loc[True]/rates.loc[False])
+    expected = profiles.loc[8, group]
+    np.testing.assert_allclose([r.median() for r in ratios],
+                               [expected.fixed_early_weekend, expected.fixed_late_weekend])
+    assert (ratios[0].gt(1) & ratios[1].gt(1)).sum() == expected.both_halves_weekend_above_one
+    print(f"k=3–10 assignments for {len(fine)} IDs and both half-period weekend ratios for {len(ids)} IDs")
 
 
 def check_cases():
