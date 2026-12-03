@@ -39,34 +39,42 @@
 
 ## 데이터 및 재현 방법
 
-Python 3.11 또는 3.12 권장. 저장소 루트에서 실행. 원본 약 11.59 GB, 월별 Parquet 약 65 MB와 설치·임시 공간 필요. 수집 명령은 [출처 목록](data/metadata/sources.csv)의 공식 파일을 내려받으며, 기존 파일은 크기와 SHA-256이 일치하면 재사용함. 수동 수집은 같은 목록의 `download_url`에서 받아 `relative_path`에 원래 이름으로 저장한 뒤 `scripts/download.py --check-only` 실행.
+저장소에 **서울특별시 공공데이터**를 가공한 월별 시간 집계 36개(65,035,255바이트)와 대여소 통합 명부(347,163바이트)가 포함됨. `git clone`으로 두 입력을 함께 받을 수 있음. 월별 크기·SHA-256, 공식 출처 및 이용 조건은 [배포 파일 목록](data/metadata/packaged_files.csv)과 [데이터 설명](data/metadata/README.md#배포-데이터와-이용-조건) 참조.
 
-Windows PowerShell
+### 저장소 데이터에서 시작
 
-```powershell
-python -m venv .venv
-$py = ".\.venv\Scripts\python.exe"
-& $py -m pip install -r requirements.txt
-& $py scripts/download.py
-& $py -m unittest discover -s tests
-& $py scripts/preprocess.py --start 202307 --end 202606
-& $py scripts/validate.py
-```
+Python 3.11 또는 3.12 권장. 저장소 루트에서 가상환경을 활성화한 뒤 의존성 설치.
 
-macOS / Linux
+| 환경 | 가상환경 생성 | 활성화 |
+| --- | --- | --- |
+| Windows PowerShell | `python -m venv .venv` | `.\.venv\Scripts\Activate.ps1` |
+| macOS / Linux | `python3 -m venv .venv` | `source .venv/bin/activate` |
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/download.py
-.venv/bin/python -m unittest discover -s tests
-.venv/bin/python scripts/preprocess.py --start 202307 --end 202606
-.venv/bin/python scripts/validate.py
+python -m pip install -r requirements.txt
+python scripts/packaged_data.py
+python scripts/explore.py
+python scripts/check_eda.py
 ```
 
-시범 월만 재검증하려면 전체 원본을 확보한 뒤 전처리와 검증 두 명령에 같은 기간 지정. 예를 들어 `--start 202606 --end 202606`, 과거 스키마는 `--start 202502 --end 202502`, 구분자 손상 파일은 `--start 202312 --end 202312` 사용. 부분 검증표는 `data/processed/validation/`에 저장됨.
+첫 검산 명령은 배포본의 해시·키·기간·합계를 확인함. 월별 파일 한 개는 `pandas.read_parquet("data/processed/hourly/202307.parquet")`으로 읽을 수 있음. 열은 문자열 `station_id`, 한국 현지 시각 `timestamp`(시간대 표식 없음), 정수 `rentals`. 각 행은 실제 기록된 대여소·시간의 대여건수이며, 2025년 2월 17–28일은 서울 전체 미관측. 마지막 두 명령은 저장소의 반기별 명부 및 검증 메타데이터를 사용해 EDA와 분석용 패널을 재현·검산함. [분석 결과와 산출물](docs/exploratory_analysis.md)
 
-출력 `data/processed/hourly/YYYYMM.parquet`의 열은 문자열 `station_id`, 한국 표준시의 현지 시각 `timestamp`(시간대 표식 없음), 정수 `rentals`. 원자료에서 관측한 대여소·시간 조합만 포함. 연구 범위와 자료 선정 근거는 [자료 선정과 검증](docs/data_selection.md) 참조.
+새 체크아웃과 독립 Python 3.12 환경에서 원본 없이 EDA 집계표 13개와 분석용 패널 36개월을 검산함. 저장된 PNG 3개와 바이트 단위로 비교하려면 분석 전에 `python -m pip install matplotlib==3.10.8` 실행. 같은 Linux 환경에서 3.11.2는 수치표가 같고 PNG 바이트가 달랐으며, 3.10.8에서는 그림 파일까지 일치함.
+
+### 서울시 원자료에서 재현
+
+같은 환경에서 아래 명령을 사용함. 공식 파일 51개(11.59 GB)와 처리 공간이 필요함. 전처리 명령이 같은 경로의 월별 파일을 다시 작성하므로, 배포본과 비교할 때는 별도 체크아웃에서 실행하는 편이 편리함.
+
+```sh
+python scripts/download.py
+python scripts/download.py --check-only
+python -m unittest discover -s tests
+python scripts/preprocess.py --start 202307 --end 202606
+python scripts/validate.py
+python scripts/packaged_data.py --rebuild-stations
+```
+
+다운로드 명령은 기존 파일의 크기와 SHA-256이 일치하면 재사용함. 수동 확보 시 [원자료 출처 목록](data/metadata/sources.csv)의 파일을 `relative_path`에 저장함. `validate.py`는 원자료와 재생성한 월별 Parquet을 대조하며, `--rebuild-stations`는 원본 XLSX 7개에서 통합 명부를 생성하고 표의 값이 일치하는지 확인함. 전처리·검증에 같은 기간(예: `--start 202502 --end 202502`)을 지정하면 시범 월을 검증할 수 있음. 부분 검증표는 `data/processed/validation/`에 저장됨.
 
 ## 저장소 구성
 
@@ -74,8 +82,9 @@ python3 -m venv .venv
 | --- | --- |
 | `docs/` | 연구·실험 설계, 자료 선정 및 검증 기준 |
 | `data/raw/` | 원자료 (Git 제외) |
-| `data/metadata/` | 수집 목록·해시·검산 및 자료 품질 기록 |
-| `data/processed/` | 전처리 데이터 (Git 제외) |
+| `data/metadata/` | 원자료·배포 파일 목록, 통합 명부, 검산·자료 품질 기록 |
+| `data/processed/hourly/` | 2023.07–2026.06 월별 기초 집계 Parquet 36개 (Git 포함) |
+| `data/processed/eda/`, `data/processed/validation/` | 재실행으로 생성하는 분석용 패널·중간 산출물 (Git 제외) |
 | `scripts/` | 재현에 필요한 공통 코드 |
 | `notebooks/` | 탐색적 분석·군집화·모델 실험 |
 | `results/` | 확정된 분석 결과·그림·소규모 지표 |
