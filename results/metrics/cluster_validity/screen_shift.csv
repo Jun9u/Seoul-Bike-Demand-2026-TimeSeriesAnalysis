@@ -1,0 +1,4 @@
+view,setting,rep,method,metric,parameter,k,n,actual_k,min_size,iterations,objective,fit_seconds,seed_ari,peak_shift_within1,peak_shift_p90,median_peak_height_ratio,reconstruction_tvd,silhouette,raw_tvd_sil,raw_ch,raw_db
+weekday,raw-kshape3-sbd-0,raw,kshape,sbd,0,3,1938,3,567,8,25.095291509,0.108234972,0.44376175777,1,0,1,0,0.30708163544,0.11980428165,549.78492707,1.9427283274
+weekend,raw-kshape3-sbd-0,raw,kshape,sbd,0,3,1938,3,447,30,14.134399551,0.113513093,0.29863141162,1,0,1,0,0.15330581295,0.12129304866,405.98380792,2.1406100745
+off,raw-kshape3-sbd-0,raw,kshape,sbd,0,3,1938,3,472,23,12.703807518,0.105886099,0.57741214648,1,0,1,0,0.1546486665,0.1281053757,422.01907142,2.0990808564
