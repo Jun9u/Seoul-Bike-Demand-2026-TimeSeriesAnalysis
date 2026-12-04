@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from eda_features import BINS, means48, normalize
 from eda_panel import LOCAL, ROOT, TRAIN
-from validate import catalog, station_snapshot
+from packaged_data import snapshots
 
 OUT = ROOT / "results/metrics/clustering"
 POLICIES = ("active_day", "observed")
@@ -90,12 +90,8 @@ def temporal_features(values, times):
 
 
 def locations(ids):
-    entry = next(
-        r
-        for r in catalog()
-        if r["dataset_id"] == "OA-13252" and r["period"] == TRAIN[-1].strftime("%Y%m")
-    )
-    _, d = station_snapshot(entry)
+    # Use the verified published station table; fall back to the pinned originals if needed.
+    d = snapshots()[TRAIN[-1]]
     return (
         d.loc[ids, ["위도", "경도"]]
         .apply(pd.to_numeric, errors="coerce")
