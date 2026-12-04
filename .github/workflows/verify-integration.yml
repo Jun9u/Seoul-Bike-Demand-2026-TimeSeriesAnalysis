@@ -1,0 +1,36 @@
+name: Verify integrated analysis
+on:
+  push:
+    branches:
+      - verify/integration-20261204
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '5feea5b2278fbb010fd58a5a06c4ebe7548d1383'
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check packaged data
+        run: python scripts/packaged_data.py
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Reproduce day-type analysis
+        run: python scripts/daytype_clustering.py
+      - name: Reproduce adoption analysis
+        run: |
+          python scripts/cluster_adoption.py --data-root .
+          python scripts/check_adoption.py --data-root .
