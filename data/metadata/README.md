@@ -24,7 +24,7 @@
 
 원자료를 확보하면 [출처 목록](sources.csv)의 `dataset_id`와 `period`로 배포 자료를 원본에 연결할 수 있음. 통합 명부는 대여소 선정·운영 이력·위치 비교에 사용하며, 월별 대조 및 일별 진단 원본은 원자료 단계 검증에 사용함. 환경과 실행 명령은 [README](../../README.md#데이터-및-재현-방법) 참조.
 
-현재 `main`의 EDA와 패널 검산에 필요한 명부·메타데이터는 배포본에 포함됨. 별도 PR #4의 공간 분포 코드는 2024.12 명부 XLSX 원본을 직접 열도록 작성되어 있어 해당 버전을 실행할 때는 그 파일이 추가로 필요함. [PR #4의 명부 입력 코드](https://github.com/Jun9u/Seoul-Bike-Demand-2026-TimeSeriesAnalysis/blob/06dbd6d63aae96fbfce9ff9b254733cdd8aee6c2/scripts/cluster_inputs.py)
+EDA와 군집화 공간 분포에 필요한 명부·메타데이터는 배포본에 포함됨. PR #4의 기존 공간 분포 코드는 2024.12 XLSX를 직접 읽었으나 통합 버전에서는 검증된 통합 명부를 우선 사용하도록 연결함. 원래 PR의 코드와 검증 이력은 보존함. [현재 입력 코드](../../scripts/cluster_inputs.py)
 
 ## 시간대별 집계
 
