@@ -1,0 +1,9 @@
+policy,design,cluster,n,first_peak,second_peak,silhouette,ari_vs_existing
+observed,weekday_weekend,1,1143,8,17,0.218292500666,1
+observed,weekday_weekend,2,795,18,17,0.218292500666,1
+observed,weekday_rest,1,1145,8,17,0.216921574299,0.967198166222
+observed,weekday_rest,2,793,18,17,0.216921574299,0.967198166222
+isolated_zero,weekday_weekend,1,1124,8,17,0.200060013728,1
+isolated_zero,weekday_weekend,2,814,18,17,0.200060013728,1
+isolated_zero,weekday_rest,1,1122,8,17,0.198608874526,0.983537716349
+isolated_zero,weekday_rest,2,816,18,17,0.198608874526,0.983537716349
