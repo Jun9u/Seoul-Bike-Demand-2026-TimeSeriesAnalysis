@@ -1,0 +1,4 @@
+split,stations,hours,rentals,unknown,observed,isolated_gap,active_day_gap,city_gap
+train,124,13200,3729261,3264,1032805,108629,492102,0
+validation,124,4344,958005,1920,290867,33324,176833,35712
+test,124,8760,2041518,9624,635984,73197,367435,0
